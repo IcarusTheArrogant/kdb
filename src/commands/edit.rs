@@ -3,7 +3,7 @@ use crate::store::Store;
 use crate::ui;
 use anyhow::{Context, Result};
 use colored::*;
-use inquire::Text;
+use inquire::{Editor, Text}; // Added Editor
 
 pub fn run(store: &mut Store) -> Result<()> {
     if store.snippets().is_empty() {
@@ -19,14 +19,16 @@ pub fn run(store: &mut Store) -> Result<()> {
     let snippet = store.find_by_id(snippet_id).context("Snippet not found")?;
 
     println!("\n{}", "Editing snippet:".green().bold());
-    println!("  Current: {}", snippet.description.cyan());
+    println!("  Current Description: {}", snippet.description.cyan());
 
     let description = Text::new("Description:")
         .with_default(&snippet.description)
         .prompt()?;
 
-    let command = Text::new("Command/Data:")
-        .with_default(&snippet.command)
+    // CHANGE: Use Editor to preserve multi-line formatting
+    let command = Editor::new("Command/Data:")
+        .with_predefined_text(&snippet.command) // Pre-fill with existing command
+        .with_help_message("Opens editor. Save and close to update.")
         .prompt()?;
 
     let tags_str = snippet.tags.join(", ");
