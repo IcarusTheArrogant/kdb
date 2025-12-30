@@ -3,7 +3,7 @@ use crate::store::Store;
 use crate::ui;
 use anyhow::{Context, Result};
 use colored::*;
-use inquire::{Editor, Text}; // Added Editor
+use inquire::{Editor, Select, Text}; // Added Select
 
 pub fn run(store: &mut Store) -> Result<()> {
     if store.snippets().is_empty() {
@@ -25,11 +25,28 @@ pub fn run(store: &mut Store) -> Result<()> {
         .with_default(&snippet.description)
         .prompt()?;
 
-    // CHANGE: Use Editor to preserve multi-line formatting
-    let command = Editor::new("Command/Data:")
-        .with_predefined_text(&snippet.command) // Pre-fill with existing command
-        .with_help_message("Opens editor. Save and close to update.")
-        .prompt()?;
+    // LOGIC: Choose editing method
+    let edit_mode = Select::new(
+        "How do you want to edit the command?",
+        vec!["Inline (Single Line)", "Editor (Multi-line)"],
+    )
+    .prompt()?;
+
+    let command = if edit_mode == "Inline (Single Line)" {
+        Text::new("Command:")
+            .with_default(&snippet.command)
+            .prompt()?
+    } else {
+        Editor::new("Command:")
+            .with_predefined_text(&snippet.command)
+            .with_help_message("Save and close to update.")
+            .prompt()?
+    };
+
+    if command.trim().is_empty() {
+        println!("{}", "Command cannot be empty. Update aborted.".red());
+        return Ok(());
+    }
 
     let tags_str = snippet.tags.join(", ");
     let tags_input = Text::new("Tags (comma separated):")
